@@ -1,0 +1,186 @@
+definitions:
+  dtos.CreateListingRequest:
+    properties:
+      listing_type:
+        example: rent
+        type: string
+      price:
+        example: 6000
+        type: integer
+      user_id:
+        example: 1
+        type: integer
+    type: object
+  dtos.CreateListingResponse:
+    properties:
+      listing:
+        $ref: '#/definitions/dtos.Listing'
+    type: object
+  dtos.CreateUserRequest:
+    properties:
+      name:
+        example: Harri
+        type: string
+    type: object
+  dtos.CreateUserResponse:
+    properties:
+      user:
+        $ref: '#/definitions/dtos.User'
+    type: object
+  dtos.Listing:
+    properties:
+      created_at:
+        example: 1609459200
+        type: integer
+      id:
+        example: 123
+        type: integer
+      listing_type:
+        example: rent
+        type: string
+      price:
+        example: 1000
+        type: integer
+      updated_at:
+        example: 1609459200
+        type: integer
+      user:
+        allOf:
+        - $ref: '#/definitions/dtos.User'
+        description: Aggregated field
+      user_id:
+        example: 42
+        type: integer
+    type: object
+  dtos.ListingServiceResponse:
+    properties:
+      listings:
+        items:
+          $ref: '#/definitions/dtos.Listing'
+        type: array
+      result:
+        example: true
+        type: boolean
+    type: object
+  dtos.User:
+    properties:
+      created_at:
+        example: 1609459200
+        type: integer
+      id:
+        example: 42
+        type: integer
+      name:
+        example: Jane Doe
+        type: string
+      updated_at:
+        example: 1609459200
+        type: integer
+    type: object
+info:
+  contact: {}
+paths:
+  /public-api/listings:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve paginated listings and enrich with user data
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page_num
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        name: page_size
+        type: integer
+      - description: Filter by user id
+        in: query
+        name: user_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dtos.ListingServiceResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get listings
+      tags:
+      - Listings
+    post:
+      consumes:
+      - application/json
+      description: Create a new listing by proxying to the listing service
+      parameters:
+      - description: Create listing request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dtos.CreateListingRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dtos.CreateListingResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create a listing
+      tags:
+      - Listings
+  /public-api/users:
+    post:
+      consumes:
+      - application/json
+      description: Create a new user by proxying to the user service
+      parameters:
+      - description: Create user request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dtos.CreateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dtos.CreateUserResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Create a user
+      tags:
+      - Users
+swagger: "2.0"

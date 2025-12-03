@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  # --- Databases ---
+  user-db:
+    image: postgres:13-alpine
+    environment:
+      POSTGRES_USER: user_service
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: user_db
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  # --- Microservices ---
+  
+  # 1. Listing Service (Python)
+  listing-service:
+    build: ./services/listing-service
+    ports:
+      - "6000:6000"
+    volumes:
+      - ./services/listing-service/listings.db:/app/listings.db
+
+  # 2. User Service (Golang)
+  user-service:
+    build: ./services/user-service
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: user-db
+      DB_USER: user_service
+      DB_PASSWORD: password
+      DB_NAME: user_db
+      REDIS_HOST: redis:6379
+    depends_on:
+      - user-db
+      - redis
+
+  # 3. Public API (Gateway)
+  public-api:
+    build: ./services/public-api
+    ports:
+      - "9000:9000"
+    environment:
+      LISTING_SERVICE_URL: http://listing-service:6000
+      USER_SERVICE_URL: http://user-service:8080
+      REDIS_HOST: redis:6379
+    depends_on:
+      - listing-service
+      - user-service
+      - redis

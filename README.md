@@ -1,1 +1,0 @@
-# property-backend-monorepo
